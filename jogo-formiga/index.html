@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Formigas: A Grande Jornada</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- =========================
+         MENU PRINCIPAL
+    ========================== -->
+
+    <div id="menu" class="screen">
+
+        <div class="menu-content">
+
+            <h1>🐜 FORMIGAS</h1>
+
+            <h2>A Grande Jornada</h2>
+
+            <p>
+                Explore, colete recursos e sobreviva à zona inimiga!
+            </p>
+
+            <button id="playButton">
+                JOGAR
+            </button>
+
+            <button id="instructionsButton">
+                COMO JOGAR
+            </button>
+
+            <div id="instructions" class="instructions hidden">
+
+                <h3>🎮 Controles</h3>
+
+                <p><strong>W A S D</strong> ou <strong>Setas</strong> → Mover</p>
+
+                <p>
+                    Colete 🍬 açúcar, 🍎 comida e 🍃 folhas.
+                </p>
+
+                <p>
+                    Evite os predadores!
+                </p>
+
+                <p>
+                    Entre na zona inimiga para conseguir mais recursos,
+                    mas cuidado: lá os inimigos são mais perigosos.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+         JOGO
+    ========================== -->
+
+    <div id="gameScreen" class="hidden">
+
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- HUD -->
+
+        <div id="hud">
+
+            <div class="hud-box">
+                ❤️ Vida:
+                <span id="health">100</span>
+            </div>
+
+            <div class="hud-box">
+                ⭐ Pontos:
+                <span id="score">0</span>
+            </div>
+
+            <div class="hud-box">
+                🍬 Açúcar:
+                <span id="sugar">0</span>
+            </div>
+
+            <div class="hud-box">
+                🍎 Comida:
+                <span id="food">0</span>
+            </div>
+
+            <div class="hud-box">
+                🍃 Folhas:
+                <span id="leaves">0</span>
+            </div>
+
+        </div>
+
+
+        <!-- Mensagem da zona inimiga -->
+
+        <div id="enemyWarning" class="enemy-warning hidden">
+            ⚠️ ZONA INIMIGA ⚠️
+        </div>
+
+
+        <!-- Controles mobile -->
+
+        <div id="mobileControls">
+
+            <button id="up">▲</button>
+
+            <div>
+                <button id="left">◀</button>
+                <button id="down">▼</button>
+                <button id="right">▶</button>
+            </div>
+
+        </div>
+
+
+        <!-- Game Over -->
+
+        <div id="gameOver" class="overlay hidden">
+
+            <div class="overlay-content">
+
+                <h1>☠️ GAME OVER</h1>
+
+                <p>A colônia não conseguiu completar a missão.</p>
+
+                <p>
+                    Pontuação:
+                    <strong id="finalScore">0</strong>
+                </p>
+
+                <button id="restartButton">
+                    JOGAR NOVAMENTE
+                </button>
+
+                <button id="menuButton">
+                    MENU
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <!-- Vitória -->
+
+        <div id="victory" class="overlay hidden">
+
+            <div class="overlay-content">
+
+                <h1>🏆 VITÓRIA!</h1>
+
+                <p>
+                    Você conseguiu levar recursos suficientes
+                    para o formigueiro!
+                </p>
+
+                <p>
+                    Pontuação:
+                    <strong id="victoryScore">0</strong>
+                </p>
+
+                <button id="victoryRestart">
+                    JOGAR NOVAMENTE
+                </button>
+
+                <button id="victoryMenu">
+                    MENU
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <script src="game.js"></script>
+
+</body>
+</html>
