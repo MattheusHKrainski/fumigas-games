@@ -25,6 +25,20 @@ resizeCanvas();
 
 
 /* =========================================================
+   IMAGEM DO MAPA
+========================================================= */
+
+const mapImage = new Image();
+let mapLoaded = false;
+
+mapImage.src = "assets/map.png";
+
+mapImage.onload = () => {
+    mapLoaded = true;
+};
+
+
+/* =========================================================
    TELAS
 ========================================================= */
 
@@ -86,6 +100,9 @@ const victoryScore =
 const enemyWarning =
     document.getElementById("enemyWarning");
 
+const zoneLabel =
+    document.getElementById("zoneLabel");
+
 
 /* =========================================================
    ESTADO DO JOGO
@@ -126,14 +143,135 @@ window.addEventListener("keyup", (event) => {
 
 
 /* =========================================================
+   MAPA / MUNDO
+   (a arte original tem 1050 x 790, o mundo do jogo
+   é essa mesma imagem em escala 3x, pra dar espaço
+   de movimento)
+========================================================= */
+
+const MAP_SCALE = 3;
+
+const world = {
+
+    width: 1050 * MAP_SCALE,
+
+    height: 790 * MAP_SCALE
+
+};
+
+
+/*
+    Zonas do mapa.
+
+    As coordenadas (x, y) foram tiradas visualmente
+    da imagem de referência (posição de cada área)
+    e multiplicadas pela escala do mundo.
+*/
+
+const zones = [
+
+    {
+        id: "formigueiro",
+        name: "Formigueiro",
+        sub: "Base",
+        x: 520 * MAP_SCALE,
+        y: 335 * MAP_SCALE,
+        radius: 130
+    },
+
+    {
+        id: "jardim",
+        name: "Jardim",
+        sub: "Coleta",
+        x: 150 * MAP_SCALE,
+        y: 130 * MAP_SCALE,
+        radius: 190
+    },
+
+    {
+        id: "pantano",
+        name: "Pântano",
+        sub: "Perigo",
+        x: 500 * MAP_SCALE,
+        y: 70 * MAP_SCALE,
+        radius: 190
+    },
+
+    {
+        id: "floresta",
+        name: "Floresta",
+        sub: "Exploração",
+        x: 850 * MAP_SCALE,
+        y: 150 * MAP_SCALE,
+        radius: 210
+    },
+
+    {
+        id: "mina",
+        name: "Mina",
+        sub: "Recursos",
+        x: 110 * MAP_SCALE,
+        y: 330 * MAP_SCALE,
+        radius: 190
+    },
+
+    {
+        id: "clareira",
+        name: "Clareira",
+        sub: "Missões",
+        x: 900 * MAP_SCALE,
+        y: 400 * MAP_SCALE,
+        radius: 210
+    },
+
+    {
+        id: "lago",
+        name: "Lago",
+        sub: "Água",
+        x: 130 * MAP_SCALE,
+        y: 650 * MAP_SCALE,
+        radius: 210
+    },
+
+    {
+        id: "deposito",
+        name: "Depósito de Comida",
+        sub: "Armazenamento",
+        x: 490 * MAP_SCALE,
+        y: 670 * MAP_SCALE,
+        radius: 190
+    },
+
+    {
+        id: "zonaInimiga",
+        name: "Zona Inimiga",
+        sub: "Perigo",
+        x: 870 * MAP_SCALE,
+        y: 610 * MAP_SCALE,
+        radius: 260
+    }
+
+];
+
+
+function getZoneById(id) {
+
+    return zones.find(zone => zone.id === id);
+
+}
+
+
+/* =========================================================
    JOGADOR
 ========================================================= */
 
+const anthillZone = getZoneById("formigueiro");
+
 const player = {
 
-    x: 250,
+    x: anthillZone.x,
 
-    y: 250,
+    y: anthillZone.y,
 
     width: 34,
 
@@ -149,46 +287,16 @@ const player = {
 
 
 /* =========================================================
-   MAPA
+   FORMIGUEIRO (base / meta de vitória)
 ========================================================= */
-
-const world = {
-
-    width: 2400,
-
-    height: 1600
-
-};
-
-
-/*
-    Zona inimiga fica no lado direito.
-*/
-
-const enemyZone = {
-
-    x: 1600,
-
-    y: 150,
-
-    width: 650,
-
-    height: 1300
-
-};
-
-
-/*
-    Formigueiro
-*/
 
 const anthill = {
 
-    x: 250,
+    x: anthillZone.x,
 
-    y: 250,
+    y: anthillZone.y,
 
-    radius: 100
+    radius: 90
 
 };
 
@@ -221,7 +329,7 @@ function updateCamera() {
         0,
         Math.min(
             camera.x,
-            world.width - canvas.width
+            Math.max(0, world.width - canvas.width)
         )
     );
 
@@ -230,7 +338,7 @@ function updateCamera() {
         0,
         Math.min(
             camera.y,
-            world.height - canvas.height
+            Math.max(0, world.height - canvas.height)
         )
     );
 
@@ -244,49 +352,119 @@ function updateCamera() {
 let resources = [];
 
 
+/*
+    Sorteia um ponto dentro de uma zona,
+    espalhado num raio menor que o raio total da área.
+*/
+
+function randomPointInZone(zone, spread = 0.65) {
+
+    const angle =
+        Math.random() * Math.PI * 2;
+
+    const r =
+        Math.random() * zone.radius * spread;
+
+    return {
+
+        x: zone.x + Math.cos(angle) * r,
+
+        y: zone.y + Math.sin(angle) * r
+
+    };
+
+}
+
+
+/*
+    Cada zona de coleta tem sua "vocação" de recursos,
+    seguindo a legenda do mapa.
+*/
+
+const resourceZones = [
+
+    {
+        zone: getZoneById("jardim"),
+        count: 12,
+        weights: { leaf: 0.5, food: 0.3, sugar: 0.2 },
+        bonus: false
+    },
+
+    {
+        zone: getZoneById("mina"),
+        count: 12,
+        weights: { sugar: 0.55, food: 0.25, leaf: 0.2 },
+        bonus: false
+    },
+
+    {
+        zone: getZoneById("floresta"),
+        count: 11,
+        weights: { sugar: 0.34, food: 0.33, leaf: 0.33 },
+        bonus: false
+    },
+
+    {
+        zone: getZoneById("clareira"),
+        count: 8,
+        weights: { sugar: 0.34, food: 0.33, leaf: 0.33 },
+        bonus: true
+    }
+
+];
+
+
+function pickWeightedType(weights) {
+
+    const roll = Math.random();
+
+    let acc = 0;
+
+    for (const type in weights) {
+
+        acc += weights[type];
+
+        if (roll <= acc) {
+            return type;
+        }
+
+    }
+
+    return "food";
+
+}
+
+
 function createResources() {
 
     resources = [];
 
-    const types = [
-        "sugar",
-        "food",
-        "leaf"
-    ];
+    resourceZones.forEach(group => {
 
+        for (let i = 0; i < group.count; i++) {
 
-    for (let i = 0; i < 45; i++) {
+            const point =
+                randomPointInZone(group.zone);
 
-        const type =
-            types[
-                Math.floor(
-                    Math.random() *
-                    types.length
-                )
-            ];
+            resources.push({
 
+                x: point.x,
 
-        resources.push({
+                y: point.y,
 
-            x:
-                200 +
-                Math.random() *
-                2100,
+                type: pickWeightedType(group.weights),
 
-            y:
-                100 +
-                Math.random() *
-                1400,
+                bonus: group.bonus,
 
-            type: type,
+                size: 15,
 
-            size: 15,
+                collected: false
 
-            collected: false
+            });
 
-        });
+        }
 
-    }
+    });
 
 }
 
@@ -298,125 +476,95 @@ function createResources() {
 let enemies = [];
 
 
+function spawnEnemy(type, zone, count, options) {
+
+    for (let i = 0; i < count; i++) {
+
+        const point =
+            randomPointInZone(zone, 0.8);
+
+        enemies.push(Object.assign({
+
+            type: type,
+
+            x: point.x,
+
+            y: point.y,
+
+            homeX: point.x,
+
+            homeY: point.y
+
+        }, options));
+
+    }
+
+}
+
+
 function createEnemies() {
 
     enemies = [];
 
 
     /*
-        Sapos
+        Sapos no Pântano
     */
 
-    for (let i = 0; i < 4; i++) {
-
-        enemies.push({
-
-            type: "frog",
-
-            x:
-                1000 +
-                Math.random() * 900,
-
-            y:
-                200 +
-                Math.random() * 1100,
-
-            size: 30,
-
-            speed: 1.1,
-
-            damage: 15
-
-        });
-
-    }
+    spawnEnemy(
+        "frog",
+        getZoneById("pantano"),
+        4,
+        { size: 30, speed: 1.1, damage: 15 }
+    );
 
 
     /*
-        Pássaros
+        Pássaros na Floresta
     */
 
-    for (let i = 0; i < 3; i++) {
-
-        enemies.push({
-
-            type: "bird",
-
-            x:
-                1200 +
-                Math.random() * 900,
-
-            y:
-                150 +
-                Math.random() * 1200,
-
-            size: 25,
-
-            speed: 1.5,
-
-            damage: 20
-
-        });
-
-    }
+    spawnEnemy(
+        "bird",
+        getZoneById("floresta"),
+        3,
+        { size: 25, speed: 1.5, damage: 18 }
+    );
 
 
     /*
-        Vespas
+        Vespas na Clareira
     */
 
-    for (let i = 0; i < 5; i++) {
-
-        enemies.push({
-
-            type: "wasp",
-
-            x:
-                1650 +
-                Math.random() * 450,
-
-            y:
-                200 +
-                Math.random() * 1100,
-
-            size: 18,
-
-            speed: 1.8,
-
-            damage: 12
-
-        });
-
-    }
+    spawnEnemy(
+        "wasp",
+        getZoneById("clareira"),
+        4,
+        { size: 18, speed: 1.8, damage: 12 }
+    );
 
 
     /*
-        Formigas inimigas
+        Formigas rivais na Zona Inimiga
     */
 
-    for (let i = 0; i < 6; i++) {
+    spawnEnemy(
+        "enemyAnt",
+        getZoneById("zonaInimiga"),
+        5,
+        { size: 22, speed: 1.3, damage: 18 }
+    );
 
-        enemies.push({
 
-            type: "enemyAnt",
+    /*
+        A grande aranha da Zona Inimiga
+    */
 
-            x:
-                1700 +
-                Math.random() * 400,
-
-            y:
-                200 +
-                Math.random() * 1100,
-
-            size: 22,
-
-            speed: 1.3,
-
-            damage: 18
-
-        });
-
-    }
+    spawnEnemy(
+        "spider",
+        getZoneById("zonaInimiga"),
+        1,
+        { size: 42, speed: 0.9, damage: 28 }
+    );
 
 }
 
@@ -570,7 +718,7 @@ function collectResources() {
 
             collectedResources++;
 
-            score += 10;
+            score += resource.bonus ? 25 : 10;
 
 
             if (resource.type === "sugar") {
@@ -622,7 +770,7 @@ function updateEnemies() {
 
 
         /*
-            Só perseguem quando estão próximos.
+            Perseguem quando o jogador está perto.
         */
 
         if (dist < 300) {
@@ -635,6 +783,26 @@ function updateEnemies() {
                 (dy / dist) *
                 enemy.speed;
 
+        } else {
+
+            /*
+                Caso contrário, voltam devagar
+                pra área de origem (leash).
+            */
+
+            const hdx = enemy.homeX - enemy.x;
+            const hdy = enemy.homeY - enemy.y;
+
+            const homeDist =
+                Math.sqrt(hdx * hdx + hdy * hdy);
+
+            if (homeDist > 15) {
+
+                enemy.x += (hdx / homeDist) * enemy.speed * 0.5;
+                enemy.y += (hdy / homeDist) * enemy.speed * 0.5;
+
+            }
+
         }
 
 
@@ -643,8 +811,8 @@ function updateEnemies() {
         */
 
         if (
-            dist <
-            enemy.size + 18
+            dist 
+            enemy.size / 2 + 16
         ) {
 
             if (
@@ -673,51 +841,72 @@ function updateEnemies() {
 
 
 /* =========================================================
-   ZONA INIMIGA
+   ZONA ATUAL / ZONA INIMIGA
 ========================================================= */
 
-function isInsideEnemyZone() {
-
-    return (
-
-        player.x >
-        enemyZone.x &&
-
-        player.x <
-        enemyZone.x +
-        enemyZone.width &&
-
-        player.y >
-        enemyZone.y &&
-
-        player.y <
-        enemyZone.y +
-        enemyZone.height
-
-    );
-
-}
+let currentZone = null;
 
 
-function updateEnemyZone() {
+function updateCurrentZone() {
 
-    if (isInsideEnemyZone()) {
+    let closest = null;
 
-        enemyWarning.classList.remove(
-            "hidden"
-        );
+    let closestDist = Infinity;
 
-        /*
-            Dificuldade extra
-        */
+    zones.forEach(zone => {
+
+        const d =
+            distance(
+                player.x,
+                player.y,
+                zone.x,
+                zone.y
+            );
+
+
+        if (
+            d < zone.radius &&
+            d < closestDist
+        ) {
+
+            closest = zone;
+
+            closestDist = d;
+
+        }
+
+    });
+
+
+    currentZone = closest;
+
+
+    if (currentZone) {
+
+        zoneLabel.textContent =
+            `${currentZone.name} (${currentZone.sub})`;
+
+        zoneLabel.classList.remove("hidden");
+
+    } else {
+
+        zoneLabel.classList.add("hidden");
+
+    }
+
+
+    if (
+        currentZone &&
+        currentZone.id === "zonaInimiga"
+    ) {
+
+        enemyWarning.classList.remove("hidden");
 
         player.speed = 3.2;
 
     } else {
 
-        enemyWarning.classList.add(
-            "hidden"
-        );
+        enemyWarning.classList.add("hidden");
 
         player.speed = 4;
 
@@ -776,147 +965,34 @@ function checkVictory() {
 
 function drawWorld() {
 
-    /*
-        Fundo
-    */
+    if (mapLoaded) {
 
-    ctx.fillStyle = "#4f783b";
+        ctx.imageSmoothingEnabled = false;
 
-    ctx.fillRect(
-        0,
-        0,
-        world.width,
-        world.height
-    );
-
-
-    /*
-        Textura simples do ambiente
-    */
-
-    for (let i = 0; i < 350; i++) {
-
-        const x =
-            (i * 173) %
-            world.width;
-
-        const y =
-            (i * 97) %
-            world.height;
-
-        ctx.fillStyle =
-            i % 2 === 0
-                ? "#5d8745"
-                : "#466d36";
-
-        ctx.beginPath();
-
-        ctx.arc(
-            x,
-            y,
-            3,
+        ctx.drawImage(
+            mapImage,
             0,
-            Math.PI * 2
+            0,
+            world.width,
+            world.height
         );
 
-        ctx.fill();
+    } else {
+
+        /*
+            Enquanto a imagem carrega
+        */
+
+        ctx.fillStyle = "#4f783b";
+
+        ctx.fillRect(
+            0,
+            0,
+            world.width,
+            world.height
+        );
 
     }
-
-
-    /*
-        Zona inimiga
-    */
-
-    ctx.fillStyle =
-        "rgba(120, 20, 20, 0.45)";
-
-    ctx.fillRect(
-        enemyZone.x,
-        enemyZone.y,
-        enemyZone.width,
-        enemyZone.height
-    );
-
-
-    /*
-        Borda zona inimiga
-    */
-
-    ctx.strokeStyle =
-        "#9c2424";
-
-    ctx.lineWidth = 8;
-
-    ctx.strokeRect(
-        enemyZone.x,
-        enemyZone.y,
-        enemyZone.width,
-        enemyZone.height
-    );
-
-
-    /*
-        Texto
-    */
-
-    ctx.fillStyle = "#fff";
-
-    ctx.font = "bold 30px Arial";
-
-    ctx.textAlign = "center";
-
-    ctx.fillText(
-        "ZONA INIMIGA",
-        enemyZone.x +
-        enemyZone.width / 2,
-        enemyZone.y + 50
-    );
-
-
-    /*
-        Formigueiro
-    */
-
-    ctx.fillStyle = "#392518";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        anthill.x,
-        anthill.y,
-        anthill.radius,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-
-    ctx.fillStyle = "#24170f";
-
-    ctx.beginPath();
-
-    ctx.arc(
-        anthill.x,
-        anthill.y + 10,
-        40,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-
-    ctx.fillStyle = "white";
-
-    ctx.font = "bold 20px Arial";
-
-    ctx.fillText(
-        "FORMIGUEIRO",
-        anthill.x,
-        anthill.y - 120
-    );
 
 }
 
@@ -946,6 +1022,21 @@ function drawResources() {
         if (resource.type === "leaf") {
 
             emoji = "🍃";
+
+        }
+
+
+        if (resource.bonus) {
+
+            ctx.font = "14px Arial";
+
+            ctx.textAlign = "center";
+
+            ctx.fillText(
+                "✨",
+                resource.x,
+                resource.y - 16
+            );
 
         }
 
@@ -993,6 +1084,13 @@ function drawEnemies() {
         if (enemy.type === "enemyAnt") {
 
             emoji = "🐜";
+
+        }
+
+
+        if (enemy.type === "spider") {
+
+            emoji = "🕷️";
 
         }
 
@@ -1247,7 +1345,7 @@ function gameLoop() {
 
         updateEnemies();
 
-        updateEnemyZone();
+        updateCurrentZone();
 
         checkVictory();
 
@@ -1302,9 +1400,9 @@ function startGame() {
     collectedResources = 0;
 
 
-    player.x = 250;
+    player.x = anthillZone.x;
 
-    player.y = 250;
+    player.y = anthillZone.y;
 
     player.invulnerable = 0;
 
